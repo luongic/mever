@@ -568,10 +568,16 @@ html {
 .context-contact-menu-item:last-child {
   border-bottom: none;
 }
-.context-contact-menu-item:hover {
+.context-contact-menu-item:hover,
+.context-contact-menu-item:focus {
   background: var(--main);
   color: var(--ink);
   text-decoration: none;
+}
+/* Focus moves through the menu with the arrow keys, so the outline would sit
+   outside the clipped box - the fill above is what marks the active row. */
+.context-contact-menu-item:focus-visible {
+  outline-offset: -4px;
 }
 .context-contact-menu-item i {
   font-size: 16px;
@@ -704,8 +710,13 @@ html {
   color: var(--ink-accent);
 }
 
-/* Mobile navigation */
+/* Mobile navigation. The toggles are <button>s so they are keyboard
+   reachable; the reset below strips the UA chrome back to the bare glyph. */
 .mobile-nav-toggle {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
   color: var(--ink);
   font-size: 28px;
   cursor: pointer;
@@ -1881,4 +1892,17 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================================
+   AOS FALLBACK
+   Set by script.js when the AOS script never loaded. Its stylesheet may still
+   have arrived and parked every [data-aos] element at opacity 0, which would
+   leave the page blank - reveal them instead of animating them in.
+   ========================================================================== */
+
+.no-aos [data-aos] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
 }

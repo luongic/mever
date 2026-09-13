@@ -13,6 +13,42 @@
       content="Lê Hiền Lương, LUONGiC, Web Developer, Team Leader, Spiderman, Barca, Messi, Portfolio, React, NextJS"
       name="keywords"
     />
+    <link rel="canonical" href="https://luongic.github.io/mever/" />
+
+    <!-- Social preview. og:image must be an absolute URL and a format every
+         scraper reads, so it stays a JPEG rather than one of the WebPs. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://luongic.github.io/mever/" />
+    <meta
+      property="og:title"
+      content="LUONGiC | Spider-Man & FC Barcelona Portfolio"
+    />
+    <meta
+      property="og:description"
+      content="Lê Hiền Lương - Team Leader & Frontend Developer. An interactive Spider-Man and FC Barcelona themed developer portfolio."
+    />
+    <meta
+      property="og:image"
+      content="https://luongic.github.io/mever/assets/img/og-image.jpg"
+    />
+    <meta property="og:image:width" content="1247" />
+    <meta property="og:image:height" content="1247" />
+    <meta property="og:image:alt" content="Portrait of Lê Hiền Lương" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="LUONGiC | Spider-Man & FC Barcelona Portfolio"
+    />
+    <meta
+      name="twitter:description"
+      content="Lê Hiền Lương - Team Leader & Frontend Developer. An interactive Spider-Man and FC Barcelona themed developer portfolio."
+    />
+    <meta
+      name="twitter:image"
+      content="https://luongic.github.io/mever/assets/img/og-image.jpg"
+    />
 
     <!-- Favicons: favicon.svg is the source of truth; the PNGs are rasterised
          from it for browsers without SVG icon support and for iOS. -->
@@ -52,7 +88,7 @@
       rel="stylesheet"
     />
     <link
-      href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css"
+      href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css"
       rel="stylesheet"
     />
 
@@ -85,32 +121,55 @@
           </ul>
         </nav>
 
+        <!-- Icon-only links: the aria-label is the only accessible name a
+             screen reader has, since the <i> renders through a CSS mask. -->
         <div class="header-social-links">
           <a
             target="_blank"
+            rel="noopener noreferrer"
             href="https://www.linkedin.com/in/luongleee/"
-            class="linkedin"
-            ><i class="bi bi-linkedin"></i
-          ></a>
-          <a target="_blank" href="https://github.com/luongic" class="github"
-            ><i class="bi bi-github"></i
+            aria-label="LinkedIn profile"
+            ><i class="bi bi-linkedin" aria-hidden="true"></i
           ></a>
           <a
             target="_blank"
+            rel="noopener noreferrer"
+            href="https://github.com/luongic"
+            aria-label="GitHub profile"
+            ><i class="bi bi-github" aria-hidden="true"></i
+          ></a>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
             href="https://www.facebook.com/luongic"
-            class="facebook"
-            ><i class="bi bi-facebook"></i
+            aria-label="Facebook profile"
+            ><i class="bi bi-facebook" aria-hidden="true"></i
           ></a>
           <a
             target="_blank"
+            rel="noopener noreferrer"
             href="https://www.instagram.com/luongleee/"
-            class="instagram"
-            ><i class="bi bi-instagram"></i
+            aria-label="Instagram profile"
+            ><i class="bi bi-instagram" aria-hidden="true"></i
           ></a>
         </div>
 
-        <i class="mobile-nav-toggle mobile-nav-show bi bi-list"></i>
-        <i class="mobile-nav-toggle mobile-nav-hide d-none bi bi-x"></i>
+        <!-- Real <button>s rather than bare <i>, so the drawer can be opened
+             and closed from the keyboard. -->
+        <button
+          type="button"
+          class="mobile-nav-toggle mobile-nav-show bi bi-list"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="navbar"
+        ></button>
+        <button
+          type="button"
+          class="mobile-nav-toggle mobile-nav-hide d-none bi bi-x"
+          aria-label="Close navigation menu"
+          aria-expanded="true"
+          aria-controls="navbar"
+        ></button>
       </div>
     </header>
 
@@ -129,14 +188,14 @@
                 "WITH GREAT CODE COMES GREAT RESPONSIVENESS"
               </h3>
               <h2 class="name-title" data-aos="fade-right" data-aos-delay="200">
-                Hi, I'm <span>Lê Hiền Lương</span>
+                Hi, I'm <span lang="vi">Lê Hiền Lương</span>
               </h2>
               <h4
                 class="typing-container"
                 data-aos="fade-right"
                 data-aos-delay="400"
               >
-                <span class="prefix">A </span
+                <span>A </span
                 ><span id="typed-text" class="typed-text"></span
                 ><span class="typed-cursor">|</span>
               </h4>
@@ -203,16 +262,19 @@
                 <div class="spidey-suit-grid"></div>
                 <div class="row gy-4 align-items-center">
                   <div class="col-md-5 text-center">
-                    <i class="bi bi-shield-shaded badge-spidey-large"></i>
-                    <br class="quote-header mt-3">
-                      "With great code </br> comes great responsibility."
+                    <i
+                      class="bi bi-shield-shaded badge-spidey-large"
+                      aria-hidden="true"
+                    ></i>
+                    <h3 class="quote-header mt-3">
+                      "With great code<br />comes great responsibility."
                     </h3>
                   </div>
                   <div class="col-md-7">
                     <ul class="info-list">
                       <li>
                         <i class="bi bi-person-fill text-crimson"></i>
-                        <strong>Fullname:</strong> <span>Lê Hiền Lương</span>
+                        <strong>Fullname:</strong> <span lang="vi">Lê Hiền Lương</span>
                       </li>
                       <li>
                         <i class="bi bi-calendar-event text-crimson"></i>
@@ -388,7 +450,7 @@
           <div class="row gy-4 mt-3">
             <!-- Strikers (Languages) -->
             <div class="col-lg-4" data-aos="zoom-in" data-aos-delay="200">
-              <div class="glass-card skill-group-card striker-card">
+              <div class="glass-card skill-group-card">
                 <div class="skill-group-header striker-header">
                   <i class="bi bi-heptagon-half"></i>
                   <h3>STRIKERS (Languages)</h3>
@@ -419,7 +481,7 @@
             <!-- Midfielders (Frameworks) -->
             <div class="col-lg-4" data-aos="zoom-in" data-aos-delay="400">
               <div
-                class="glass-card skill-group-card midfielder-card active-group"
+                class="glass-card skill-group-card active-group"
               >
                 <div class="skill-group-header midfielder-header">
                   <i class="bi bi-shield-fill-check"></i>
@@ -458,7 +520,7 @@
 
             <!-- Defense (Tools & Servers) -->
             <div class="col-lg-4" data-aos="zoom-in" data-aos-delay="600">
-              <div class="glass-card skill-group-card defense-card">
+              <div class="glass-card skill-group-card">
                 <div class="skill-group-header defense-header">
                   <i class="bi bi-grid-3x3-gap-fill"></i>
                   <h3>DEFENSE (Tools, APIs & Servers)</h3>
@@ -543,7 +605,7 @@
           <i class="bi bi-bug-fill text-glow-red"></i>
         </div>
         <div class="copyright">
-          © 2026 <strong>LUONGiC</strong>. Crafted with spider-webs and
+          © <span id="footer-year">2026</span> <strong>LUONGiC</strong>. Crafted with spider-webs and
           Blaugrana colors.
         </div>
         <div class="credits mt-2">
@@ -569,7 +631,7 @@
 
     <!-- JS Vendor Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js"></script>
 
     <!-- Main Application Script -->
     <script src="script.js"></script>

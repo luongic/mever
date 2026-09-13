@@ -17,10 +17,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const preloader = document.querySelector('#preloader');
   if (preloader) {
     // Hand the page over as soon as it is ready - no artificial hold.
-    window.addEventListener('load', () => {
+    // `load` waits on every image and on the font/CDN requests, so a blocked
+    // or slow third party would otherwise leave the loader up for good. The
+    // timeout caps that: whichever fires first wins, and dismiss() is idempotent.
+    const PRELOADER_MAX_WAIT = 3000;
+
+    const dismissPreloader = () => {
+      if (!preloader.isConnected) return;
       preloader.style.opacity = '0';
       setTimeout(() => preloader.remove(), 300);
-    });
+    };
+
+    window.addEventListener('load', dismissPreloader);
+    setTimeout(dismissPreloader, PRELOADER_MAX_WAIT);
   }
 
   /* ==========================================================================
@@ -38,10 +47,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function mobileNavToggle() {
-    body.classList.toggle('mobile-nav-active');
-    mobileNavShow.classList.toggle('d-none');
-    mobileNavHide.classList.toggle('d-none');
+    const open = body.classList.toggle('mobile-nav-active');
+    if (mobileNavShow) {
+      mobileNavShow.classList.toggle('d-none');
+      mobileNavShow.setAttribute('aria-expanded', String(open));
+    }
+    if (mobileNavHide) {
+      mobileNavHide.classList.toggle('d-none');
+      mobileNavHide.setAttribute('aria-expanded', String(open));
+      // Keyboard users need focus to follow the control that is now on screen
+      if (open) mobileNavHide.focus();
+      else if (mobileNavShow) mobileNavShow.focus();
+    }
   }
+
+  // Escape closes the drawer, matching the behaviour of the overlay click
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && body.classList.contains('mobile-nav-active')) {
+      mobileNavToggle();
+    }
+  });
 
   // Close the drawer when the dimmed overlay is clicked. The overlay is
   // .navbar's ::before, so those clicks land on .navbar itself; anything
@@ -176,9 +201,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const contactMenu = document.createElement('div');
   contactMenu.id = 'context-contact-menu';
   contactMenu.className = 'context-contact-menu';
+  contactMenu.setAttribute('role', 'menu');
+  contactMenu.setAttribute('aria-label', 'My contacts');
 
   const contactMenuHeader = document.createElement('div');
   contactMenuHeader.className = 'context-contact-menu-header';
+  contactMenuHeader.setAttribute('aria-hidden', 'true');
   contactMenuHeader.innerHTML = '<span>My Contacts</span>';
   contactMenu.appendChild(contactMenuHeader);
 
@@ -186,8 +214,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuItem = document.createElement('a');
     menuItem.href = href;
     menuItem.className = 'context-contact-menu-item';
+    menuItem.setAttribute('role', 'menuitem');
+    // Roving focus: the menu itself decides who is focusable, not the tab order
+    menuItem.tabIndex = -1;
     menuItem.innerHTML = `
-      <i class="${icon} ${accent}"></i>
+      <i class="${icon} ${accent}" aria-hidden="true"></i>
       <span>${label}</span>
     `;
 
@@ -205,11 +236,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   body.appendChild(contactMenu);
 
-  function hideContactMenu() {
+  const contactMenuLinks = Array.from(
+    contactMenu.querySelectorAll('.context-contact-menu-item'),
+  );
+  // Whatever had focus when the menu opened, so Escape can hand it back
+  let contactMenuOpener = null;
+
+  const contactMenuOpen = () => contactMenu.classList.contains('visible');
+
+  function hideContactMenu({ restoreFocus = false } = {}) {
+    if (!contactMenuOpen()) return;
     contactMenu.classList.remove('visible');
+    if (restoreFocus && contactMenuOpener && contactMenuOpener.isConnected) {
+      contactMenuOpener.focus();
+    }
+    contactMenuOpener = null;
   }
 
-  function showContactMenu(clientX, clientY) {
+  function showContactMenu(clientX, clientY, { focusFirst = false } = {}) {
+    contactMenuOpener = document.activeElement;
     contactMenu.classList.add('visible');
 
     const menuWidth = contactMenu.offsetWidth || 220;
@@ -220,11 +265,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     contactMenu.style.left = `${Math.min(Math.max(clientX + 14, 16), maxLeft)}px`;
     contactMenu.style.top = `${Math.min(Math.max(clientY + 14, 16), maxTop)}px`;
+
+    if (focusFirst && contactMenuLinks.length) contactMenuLinks[0].focus();
   }
 
   document.addEventListener('contextmenu', (event) => {
+    // Shift is the conventional escape hatch back to the browser's own menu,
+    // so "open link in new tab", "save image" and "inspect" stay reachable.
+    if (event.shiftKey) return;
     event.preventDefault();
-    showContactMenu(event.clientX, event.clientY);
+
+    // A keyboard context-menu press reports no pointer position; open at the
+    // focused element instead and move focus into the menu.
+    const fromKeyboard = event.button === undefined || (!event.clientX && !event.clientY);
+    if (fromKeyboard && event.target instanceof Element) {
+      const rect = event.target.getBoundingClientRect();
+      showContactMenu(rect.left, rect.bottom, { focusFirst: true });
+    } else {
+      showContactMenu(event.clientX, event.clientY);
+    }
   });
 
   document.addEventListener('click', (event) => {
@@ -234,12 +293,29 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('keydown', (event) => {
+    if (!contactMenuOpen()) return;
+
     if (event.key === 'Escape') {
-      hideContactMenu();
+      hideContactMenu({ restoreFocus: true });
+      return;
     }
+
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!contactMenuLinks.length) return;
+
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const current = contactMenuLinks.indexOf(document.activeElement);
+    const next =
+      current === -1
+        ? step === 1
+          ? 0
+          : contactMenuLinks.length - 1
+        : (current + step + contactMenuLinks.length) % contactMenuLinks.length;
+    contactMenuLinks[next].focus();
   });
 
-  window.addEventListener('resize', hideContactMenu);
+  window.addEventListener('resize', () => hideContactMenu());
 
   /* ==========================================================================
      HERO TYPEWRITER ANIMATION
@@ -368,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const avatarStage = document.getElementById('avatar-stage');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  if (avatarStage && !reduceMotion.matches) {
+  if (avatarStage) {
     const MAX_SHIFT = 14; // px the cut-out may travel from centre
     let frame = null;
 
@@ -392,6 +468,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const heroSection = avatarStage.closest('.hero') || avatarStage;
 
     heroSection.addEventListener('pointermove', (event) => {
+      // Re-read the preference on every move rather than only at load, so
+      // toggling it in the OS takes effect without a reload.
+      if (reduceMotion.matches) return;
       if (event.pointerType === 'touch') return;
       const rect = heroSection.getBoundingClientRect();
       // -1 .. 1 relative to the centre of the hero
@@ -401,6 +480,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     heroSection.addEventListener('pointerleave', () => queueShift(0, 0));
+
+    // Turning the preference on mid-session parks the portrait back at centre
+    reduceMotion.addEventListener('change', (event) => {
+      if (event.matches) queueShift(0, 0);
+    });
   }
 
   /* ==========================================================================
@@ -613,36 +697,6 @@ document.addEventListener('DOMContentLoaded', () => {
       git: '#',
       tags: ['React.js', 'Redux', 'MUI', 'REST API'],
     },
-    // {
-    //   name: "Order Pizza Hut Clone",
-    //   category: "personal",
-    //   categoryLabel: "Friendly (Personal Demo)",
-    //   desc: "Dynamic pizza customizer and order manager platform with shopping cart integration and responsive checkout paths.",
-    //   url: "assets/img/orderpizza.png",
-    //   link: "https://pizzahutvn.netlify.app/",
-    //   git: "https://github.com/luongic/pizza",
-    //   tags: ["React.js", "Redux", "Bootstrap"]
-    // },
-    // {
-    //   name: "Mini Music Player",
-    //   category: "personal",
-    //   categoryLabel: "Friendly (Personal Demo)",
-    //   desc: "Interactive audio visualizer and music player containing full audio controls, volume bars, and playlist selectors.",
-    //   url: "assets/img/musicplayer.png",
-    //   link: "https://luongic.github.io/m2p/",
-    //   git: "https://github.com/luongic/m2p",
-    //   tags: ["HTML5", "CSS3", "JavaScript"]
-    // },
-    // {
-    //   name: "Dummy Shopee Shop Layout",
-    //   category: "personal",
-    //   categoryLabel: "Friendly (Personal Demo)",
-    //   desc: "A fully custom CSS grid layout replication of the Shopee store ecommerce layout, responsive down to mobile sizes.",
-    //   url: "assets/img/shopeeUI.png",
-    //   link: "https://shopeeredux.netlify.app/",
-    //   git: "https://github.com/luongic/shopeereact",
-    //   tags: ["React.js", "Redux", "CSS Grid"]
-    // },
     {
       name: 'GenZ Production',
       category: 'professional',
@@ -740,6 +794,17 @@ document.addEventListener('DOMContentLoaded', () => {
   // this every filter click stacked another GLightbox on the same page.
   let lightbox = null;
 
+  // The cards are built as an HTML string, so every interpolated value has to
+  // be escaped - a single quote mark in a project name would otherwise close
+  // an attribute early and mangle the markup.
+  const escapeHtml = (value) =>
+    String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
   function renderTrophies(filterCategory = 'all') {
     if (!trophyGrid) return;
 
@@ -751,30 +816,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const html = filtered
       .map((item) => {
+        const name = escapeHtml(item.name);
+        const desc = escapeHtml(item.desc);
+        const url = escapeHtml(item.url);
+
         const gitLink =
           item.git !== '#'
-            ? `<a href="${item.git}" target="_blank" title="GitHub Source" class="github-link"><i class="bi bi-github"></i></a>`
+            ? `<a href="${escapeHtml(item.git)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub source for ${name}"><i class="bi bi-github" aria-hidden="true"></i></a>`
             : '';
 
         const tagsHtml = item.tags
-          .map((tag) => `<span class="tech-badge">${tag}</span>`)
+          .map((tag) => `<span class="tech-badge">${escapeHtml(tag)}</span>`)
           .join('');
 
         return `
-        <div class="col-xl-3 col-lg-4 col-md-6 trophy-item" data-category="${item.category}">
+        <div class="col-xl-3 col-lg-4 col-md-6">
           <div class="gallery-item glass-card h-100 p-0">
             <div class="gallery-img-container">
-              <img src="${item.url}" class="img-fluid" alt="${item.name}" loading="lazy" decoding="async">
+              <img src="${url}" class="img-fluid" alt="${name}" loading="lazy" decoding="async">
               <div class="gallery-links">
-                <a href="${item.link}" target="_blank" title="Visit Live App" class="preview-link"><i class="bi bi-box-arrow-up-right"></i></a>
+                <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${name}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
                 ${gitLink}
-                <a href="${item.url}" class="glightbox details-link" data-gallery="trophy-gallery" data-title="${item.name}" data-description="${item.desc}"><i class="bi bi-zoom-in"></i></a>
+                <a href="${url}" class="glightbox" data-gallery="trophy-gallery" data-title="${name}" data-description="${desc}" aria-label="Enlarge screenshot of ${name}"><i class="bi bi-zoom-in" aria-hidden="true"></i></a>
               </div>
             </div>
             <div class="gallery-info">
-              <div class="project-category">${item.categoryLabel}</div>
-              <h3 class="project-title">${item.name}</h3>
-              <p class="project-desc">${item.desc}</p>
+              <div class="project-category">${escapeHtml(item.categoryLabel)}</div>
+              <h3 class="project-title">${name}</h3>
+              <p class="project-desc">${desc}</p>
               <div class="tech-tags mt-2">
                 ${tagsHtml}
               </div>
@@ -787,7 +856,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     trophyGrid.innerHTML = html;
 
-    // Rebind the lightbox to the cards that were just rendered
+    // Rebind the lightbox to the cards that were just rendered. The library is
+    // a CDN script, so a blocked or failed request must not take the rest of
+    // the page down with it - the cards stay, only the zoom overlay is lost.
+    if (typeof GLightbox !== 'function') return;
     if (lightbox) lightbox.destroy();
     lightbox = GLightbox({
       selector: '.glightbox',
@@ -861,7 +933,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  window.addEventListener('scroll', handleScroll);
+  // handleScroll reads offsetTop/offsetHeight off every section, so running it
+  // raw on the scroll event thrashes layout. One run per animation frame is
+  // all the display can show anyway.
+  let scrollFrame = null;
+  const onScroll = () => {
+    if (scrollFrame !== null) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = null;
+      handleScroll();
+    });
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('load', handleScroll);
 
   // Smooth scroll scroll-top button trigger
@@ -879,6 +963,12 @@ document.addEventListener('DOMContentLoaded', () => {
      AOS INITIALIZATION
      ========================================================================== */
   function aosInit() {
+    // Another CDN script: if it never arrived, the [data-aos] elements are
+    // revealed by the stylesheet fallback rather than left invisible.
+    if (typeof AOS !== 'object' || typeof AOS.init !== 'function') {
+      document.documentElement.classList.add('no-aos');
+      return;
+    }
     AOS.init({
       duration: 1000,
       easing: 'ease-in-out',
@@ -887,4 +977,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   window.addEventListener('load', aosInit);
+
+  /* ==========================================================================
+     FOOTER YEAR
+     ========================================================================== */
+  const footerYear = document.getElementById('footer-year');
+  if (footerYear) footerYear.textContent = String(new Date().getFullYear());
 });
