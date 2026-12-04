@@ -63,7 +63,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Escape closes the drawer, matching the behaviour of the overlay click
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && body.classList.contains('mobile-nav-active')) {
+    if (
+      event.key === 'Escape' &&
+      body.classList.contains('mobile-nav-active')
+    ) {
       mobileNavToggle();
     }
   });
@@ -277,7 +280,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // A keyboard context-menu press reports no pointer position; open at the
     // focused element instead and move focus into the menu.
-    const fromKeyboard = event.button === undefined || (!event.clientX && !event.clientY);
+    const fromKeyboard =
+      event.button === undefined || (!event.clientX && !event.clientY);
     if (fromKeyboard && event.target instanceof Element) {
       const rect = event.target.getBoundingClientRect();
       showContactMenu(rect.left, rect.bottom, { focusFirst: true });
@@ -746,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
       categoryLabel: 'Friendly (Personal Demo)',
       desc: 'Interactive 360° project showcase with horizontal drag-to-rotate panorama across 61 frames, intro video, day/night toggle, and adjustable drag sensitivity. Built with plain HTML/CSS/JS with no build step.',
       url: 'assets/img/virtual-tour360.webp',
-      link: 'https://virtual-tour360-test.vercel.app',
+      link: 'https://virtual-tour360-henley.vercel.app',
       git: 'https://github.com/luongic/virtualTour360Test',
       tags: [
         'HTML5',
